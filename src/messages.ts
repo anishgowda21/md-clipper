@@ -27,4 +27,5 @@ declare global {
     | ((url: string, fallbackText?: string) => Promise<void>)
     | undefined;
   var __mdClipperStartPicker: ((settings: Settings) => void) | undefined;
+  var __mdClipperPickerCleanup: (() => void) | null | undefined;
 }

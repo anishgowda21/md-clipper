@@ -1,7 +1,5 @@
 const PICKER_HOST_ID = "md-clipper-picker-host";
 
-let activeCleanup: (() => void) | null = null;
-
 function describeElement(el: Element): string {
   const tag = el.tagName.toLowerCase();
   const id = el.id ? `#${el.id}` : "";
@@ -17,10 +15,9 @@ export function startElementPicker(
   onPick: (element: Element) => void | Promise<void>,
   onCancel?: () => void,
 ): void {
-  if (activeCleanup) {
-    activeCleanup();
-    activeCleanup = null;
-  }
+  globalThis.__mdClipperPickerCleanup?.();
+  globalThis.__mdClipperPickerCleanup = null;
+  document.getElementById(PICKER_HOST_ID)?.remove();
 
   if (!document.documentElement) return;
 
@@ -112,14 +109,15 @@ export function startElementPicker(
     window.removeEventListener("mousedown", suppressEvent, true);
     window.removeEventListener("mouseup", suppressEvent, true);
     window.removeEventListener("pointerdown", suppressEvent, true);
+    window.removeEventListener("pointerup", suppressEvent, true);
     window.removeEventListener("contextmenu", handleCancelEvent, true);
     window.removeEventListener("keydown", handleKeyDown, true);
     window.removeEventListener("scroll", handleReposition, true);
     window.removeEventListener("resize", handleReposition, true);
     document.documentElement.style.cursor = previousCursor;
     host.remove();
-    if (activeCleanup === cleanup) {
-      activeCleanup = null;
+    if (globalThis.__mdClipperPickerCleanup === cleanup) {
+      globalThis.__mdClipperPickerCleanup = null;
     }
   }
 
@@ -168,7 +166,11 @@ export function startElementPicker(
       return;
     }
 
-    if (event.key === "ArrowUp" && currentTarget?.parentElement) {
+    if (
+      event.key === "ArrowUp" &&
+      currentTarget?.parentElement &&
+      currentTarget !== document.body
+    ) {
       suppressEvent(event);
       childStack.push(currentTarget);
       updateHighlight(currentTarget.parentElement);
@@ -190,13 +192,14 @@ export function startElementPicker(
     }
   }
 
-  activeCleanup = cleanup;
+  globalThis.__mdClipperPickerCleanup = cleanup;
 
   window.addEventListener("mousemove", handleMouseMove, true);
   window.addEventListener("click", handleClick, true);
   window.addEventListener("mousedown", suppressEvent, true);
   window.addEventListener("mouseup", suppressEvent, true);
   window.addEventListener("pointerdown", suppressEvent, true);
+  window.addEventListener("pointerup", suppressEvent, true);
   window.addEventListener("contextmenu", handleCancelEvent, true);
   window.addEventListener("keydown", handleKeyDown, true);
   window.addEventListener("scroll", handleReposition, true);
