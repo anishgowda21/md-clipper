@@ -36,7 +36,11 @@ async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
 
 async function initSettings(): Promise<void> {
   const settings = await loadSettings();
-  const keys: (keyof Settings)[] = ["selectionFirst", "useReadability"];
+  const keys: (keyof Settings)[] = [
+    "selectionFirst",
+    "useReadability",
+    "stripBoilerplate",
+  ];
 
   for (const key of keys) {
     const box = must<HTMLInputElement>(key);
@@ -51,6 +55,7 @@ function readSettingsFromUI(): Settings {
   return {
     selectionFirst: must<HTMLInputElement>("selectionFirst").checked,
     useReadability: must<HTMLInputElement>("useReadability").checked,
+    stripBoilerplate: must<HTMLInputElement>("stripBoilerplate").checked,
   };
 }
 

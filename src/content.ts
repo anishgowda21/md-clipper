@@ -1,19 +1,14 @@
-import TurndownService from "turndown";
+import type TurndownService from "turndown";
 import { Readability } from "@mozilla/readability";
 import { formatArticleMarkdown } from "./article-title";
+import {
+  resolveUrlsAndImages,
+  stripBoilerplate,
+  stripHiddenElements,
+} from "./dom-prep";
 import type { ContentSource, ExtractResult } from "./messages";
 import type { Settings } from "./settings";
-
-function createTurndown(): TurndownService {
-  const service = new TurndownService({
-    headingStyle: "atx",
-    codeBlockStyle: "fenced",
-    bulletListMarker: "-",
-  });
-  service.remove(["script", "style", "noscript", "iframe"]);
-  service.remove((node) => node.nodeName.toLowerCase() === "svg");
-  return service;
-}
+import { createTurndown } from "./turndown";
 
 function cloneForReadability(): Document {
   const clone = document.cloneNode(true) as Document;
@@ -23,6 +18,7 @@ function cloneForReadability(): Document {
       if (name.startsWith("on")) el.removeAttribute(name);
     }
   }
+  resolveUrlsAndImages(clone, document.baseURI);
   return clone;
 }
 
@@ -46,6 +42,8 @@ function convert(
     for (let i = 0; i < selection.rangeCount; i++) {
       holder.append(selection.getRangeAt(i).cloneContents());
     }
+    stripHiddenElements(holder);
+    resolveUrlsAndImages(holder, document.baseURI);
     return { markdown: turndown.turndown(holder), source: "selection" };
   }
 
@@ -57,6 +55,7 @@ function convert(
         article.content,
         "text/html",
       );
+      resolveUrlsAndImages(parsed.body, document.baseURI);
       const firstH1Text =
         Array.from(parsed.body.querySelectorAll("h1"))
           .map((el) => el.textContent?.trim() ?? "")
@@ -78,7 +77,13 @@ function convert(
   if (!document.body) {
     throw new Error("Page has no readable HTML body");
   }
-  return { markdown: turndown.turndown(document.body), source: "page" };
+  const clone = document.body.cloneNode(true) as HTMLElement;
+  stripHiddenElements(clone, document.body, window);
+  if (settings.stripBoilerplate) {
+    stripBoilerplate(clone);
+  }
+  resolveUrlsAndImages(clone, document.baseURI);
+  return { markdown: turndown.turndown(clone), source: "page" };
 }
 
 function extract(settings: Settings): ExtractResult {
