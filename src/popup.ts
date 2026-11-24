@@ -13,7 +13,8 @@ function must<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
-const pageEl = must<HTMLElement>("page");
+const pageTitleEl = must<HTMLElement>("pageTitle");
+const pageUrlEl = must<HTMLElement>("pageUrl");
 const copyButton = must<HTMLButtonElement>("scrape");
 const downloadButton = must<HTMLButtonElement>("download");
 const pickButton = must<HTMLButtonElement>("pick");
@@ -23,6 +24,27 @@ const previewEl = must<HTMLTextAreaElement>("preview");
 const modeButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>("[data-mode]"),
 );
+
+type StatusState = "idle" | "working" | "success" | "error";
+
+function setStatus(message: string, state: StatusState = "idle"): void {
+  statusEl.textContent = message;
+  statusEl.dataset.state = state;
+}
+
+function formatDisplayUrl(rawUrl: string | undefined): string {
+  if (!rawUrl) return "";
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      const path = parsed.pathname === "/" ? "" : parsed.pathname;
+      return `${parsed.host}${path}`;
+    }
+  } catch {
+    // Fall back to raw URL string
+  }
+  return rawUrl;
+}
 
 const SETTING_KEYS: (keyof Settings)[] = [
   "selectionFirst",
@@ -158,14 +180,21 @@ async function init(): Promise<void> {
   ]);
   const displayUrl = tab?.url ?? tab?.pendingUrl;
 
-  pageEl.textContent = tab
-    ? `${tab.title ?? "(no title)"}\n${displayUrl ?? "(url unavailable)"}`
-    : "No active tab";
+  if (tab) {
+    const title = tab.title || "(no title)";
+    pageTitleEl.textContent = title;
+    pageTitleEl.title = title;
+    pageUrlEl.textContent = formatDisplayUrl(displayUrl) || "(url unavailable)";
+    pageUrlEl.title = displayUrl ?? "";
+  } else {
+    pageTitleEl.textContent = "No active tab";
+    pageUrlEl.textContent = "";
+  }
 
   const unsupportedReason = getUnsupportedPageReason(tab);
   if (unsupportedReason) {
     setControlsDisabled(true);
-    statusEl.textContent = unsupportedReason;
+    setStatus(unsupportedReason, "error");
     return;
   }
 
@@ -175,7 +204,7 @@ async function init(): Promise<void> {
   async function runExtraction(): Promise<ExtractResult | null> {
     const seq = ++extractionSeq;
     setControlsDisabled(true);
-    statusEl.textContent = "Working...";
+    setStatus("Clipping…", "working");
 
     try {
       const result = await extractFromTab(
@@ -187,13 +216,13 @@ async function init(): Promise<void> {
 
       if (!result.ok) {
         previewEl.value = "";
-        statusEl.textContent = `Extraction failed: ${result.error}`;
+        setStatus(result.error, "error");
         return null;
       }
 
       if (!result.markdown.trim()) {
         previewEl.value = "";
-        statusEl.textContent = "No content found to copy";
+        setStatus("No content found to copy", "error");
         return null;
       }
 
@@ -203,7 +232,7 @@ async function init(): Promise<void> {
       if (seq !== extractionSeq) return null;
       previewEl.value = "";
       const message = error instanceof Error ? error.message : String(error);
-      statusEl.textContent = `Can't scrape this page: ${message}`;
+      setStatus(`Can't clip this page: ${message}`, "error");
       return null;
     } finally {
       if (seq === extractionSeq) {
@@ -220,7 +249,7 @@ async function init(): Promise<void> {
         getMarkdownStats(result.markdown),
         result.source,
       );
-      statusEl.textContent = `Preview: ${summary}`;
+      setStatus(`Preview · ${summary}`, "idle");
     });
   };
 
@@ -248,14 +277,14 @@ async function init(): Promise<void> {
 
     const copied = await copyText(result.markdown);
     if (!copied) {
-      statusEl.textContent = "Copy failed";
+      setStatus("Copy failed", "error");
       return;
     }
     const summary = formatStatsSummary(
       getMarkdownStats(result.markdown),
       result.source,
     );
-    statusEl.textContent = `Copied ${summary}`;
+    setStatus(`Copied · ${summary}`, "success");
   });
 
   downloadButton.addEventListener("click", async () => {
@@ -271,18 +300,18 @@ async function init(): Promise<void> {
       getMarkdownStats(result.markdown),
       result.source,
     );
-    statusEl.textContent = `Saved ${filename} · ${summary}`;
+    setStatus(`Saved ${filename} · ${summary}`, "success");
   });
 
   pickButton.addEventListener("click", async () => {
     setControlsDisabled(true);
-    statusEl.textContent = "Starting element picker...";
+    setStatus("Starting element picker…", "working");
     try {
       await launchPickerInTab(tabId, readSettingsFromUI());
       window.close();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      statusEl.textContent = `Can't start picker: ${message}`;
+      setStatus(`Can't start picker: ${message}`, "error");
       setControlsDisabled(false);
     }
   });
@@ -291,5 +320,5 @@ async function init(): Promise<void> {
 void init().catch((error) => {
   setControlsDisabled(true);
   const message = error instanceof Error ? error.message : String(error);
-  statusEl.textContent = `Failed to initialize: ${message}`;
+  setStatus(`Failed to initialize: ${message}`, "error");
 });
