@@ -1,10 +1,20 @@
-import type { PageInfoMessage } from "./messages";
+import TurndownService from "turndown";
+import type { MarkdownMessage } from "./messages";
 
-const message: PageInfoMessage = {
-  type: "page-info",
+const turndown = new TurndownService({
+  headingStyle: "atx",
+  codeBlockStyle: "fenced",
+  bulletListMarker: "-",
+});
+
+turndown.remove(["script", "style", "noscript", "iframe"]);
+turndown.remove((node) => node.nodeName.toLowerCase() === "svg");
+
+const message: MarkdownMessage = {
+  type: "markdown",
   title: document.title,
   url: location.href,
-  htmlLenght: document.documentElement.outerHTML.length,
+  markdown: turndown.turndown(document.body),
 };
 
 void chrome.runtime.sendMessage(message);

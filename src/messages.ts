@@ -1,6 +1,6 @@
-export interface PageInfoMessage {
-  type: "page-info";
+export interface MarkdownMessage {
+  type: "markdown";
   title: string;
   url: string;
-  htmlLenght: number;
+  markdown: string;
 }

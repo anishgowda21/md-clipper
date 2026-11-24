@@ -1,8 +1,10 @@
-import type { PageInfoMessage } from "./messages";
+import type { MarkdownMessage } from "./messages";
 
-chrome.runtime.onMessage.addListener((message: PageInfoMessage) => {
-  if (message.type === "page-info") {
-    console.log("Page info:", message);
+chrome.runtime.onMessage.addListener((message: MarkdownMessage) => {
+  if (message.type === "markdown") {
+    console.log(`${message.title} (${message.url})`);
+    console.log("Markdown length:", message.markdown.length);
+    console.log(message.markdown.slice(0, 500));
   }
 });
 
