@@ -5,9 +5,7 @@
   "description": "Copy the current page as Markdown, locally.",
   "permissions": ["activeTab", "scripting", "clipboardWrite"],
   "action": {
-    "default_title": "Copy page as Markdown"
-  },
-  "background": {
-    "service_worker": "background.js"
+    "default_title": "Copy page as Markdown",
+    "default_popup": "popup.html"
   }
 }

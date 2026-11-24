@@ -30,6 +30,17 @@ function createTurndown(): TurndownService {
   return service;
 }
 
+function cloneForReadability(): Document {
+  const clone = document.cloneNode(true) as Document;
+  for (const script of clone.querySelectorAll("script")) script.remove();
+  for (const el of clone.querySelectorAll("*")) {
+    for (const name of el.getAttributeNames()) {
+      if (name.startsWith("on")) el.removeAttribute(name);
+    }
+  }
+  return clone;
+}
+
 function convert(turndown: TurndownService): {
   markdown: string;
   source: ContentSource;
@@ -46,7 +57,7 @@ function convert(turndown: TurndownService): {
 
   // 2. Main article, if Readability can find one.
   // Readability mutates the document it gets, so give it a clone.
-  const article = new Readability(document.cloneNode(true) as Document).parse();
+  const article = new Readability(cloneForReadability()).parse();
   if (article?.content) {
     const heading = article.title ? `# ${article.title}\n\n` : "";
     return {
