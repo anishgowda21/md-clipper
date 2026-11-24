@@ -1,0 +1,16 @@
+import { cpSync, rmSync } from "node:fs";
+
+rmSync("dist", { recursive: true, force: true });
+
+const result = await Bun.build({
+  entrypoints: ["src/background.ts"],
+  outdir: "dist",
+  target: "browser",
+});
+
+if (!result.success) {
+  for (const log of result.logs) console.error(log);
+  process.exit(1);
+}
+
+cpSync("public", "dist", { recursive: true });
