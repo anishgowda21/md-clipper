@@ -1,24 +1,8 @@
 import TurndownService from "turndown";
 import { Readability } from "@mozilla/readability";
-import type { ContentSource, CopyResultMessage } from "./messages";
-import { loadSettings, type Settings } from "./settings";
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.append(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return ok;
-  }
-}
+import { formatArticleMarkdown } from "./article-title";
+import type { ContentSource, ExtractResult } from "./messages";
+import type { Settings } from "./settings";
 
 function createTurndown(): TurndownService {
   const service = new TurndownService({
@@ -65,34 +49,48 @@ function convert(
     return { markdown: turndown.turndown(holder), source: "selection" };
   }
 
-  /// 2. Main article (if enabled and Readability finds one)
+  // 2. Main article (if enabled and Readability finds one)
   if (settings.useReadability) {
     const article = new Readability(cloneForReadability()).parse();
     if (article?.content) {
-      const heading = article.title ? `# ${article.title}\n\n` : "";
+      const parsed = new DOMParser().parseFromString(
+        article.content,
+        "text/html",
+      );
+      const firstH1Text =
+        Array.from(parsed.body.querySelectorAll("h1"))
+          .map((el) => el.textContent?.trim() ?? "")
+          .find((text) => text.length > 0) ?? null;
+      const bodyMarkdown = turndown.turndown(parsed.body);
+
       return {
-        markdown: heading + turndown.turndown(article.content),
+        markdown: formatArticleMarkdown(
+          bodyMarkdown,
+          article.title,
+          firstH1Text,
+        ),
         source: "article",
       };
     }
   }
 
   // 3. Whole page
+  if (!document.body) {
+    throw new Error("Page has no readable HTML body");
+  }
   return { markdown: turndown.turndown(document.body), source: "page" };
 }
 
-async function main(): Promise<void> {
-  const settings = await loadSettings();
-  const { markdown, source } = convert(createTurndown(), settings);
-  const ok = await copyText(markdown);
-
-  const message: CopyResultMessage = {
-    type: "copy-result",
-    ok,
-    chars: markdown.length,
-    source,
-  };
-  void chrome.runtime.sendMessage(message);
+function extract(settings: Settings): ExtractResult {
+  try {
+    const { markdown, source } = convert(createTurndown(), settings);
+    return { ok: true, markdown, source };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
-void main();
+globalThis.__mdClipperExtract = extract;

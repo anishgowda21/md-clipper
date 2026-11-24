@@ -1,8 +1,18 @@
+import type { Settings } from "./settings";
+
 export type ContentSource = "selection" | "article" | "page";
 
-export interface CopyResultMessage {
-  type: "copy-result";
-  ok: boolean;
-  chars: number;
-  source: ContentSource;
+export type ExtractResult =
+  | {
+      ok: true;
+      markdown: string;
+      source: ContentSource;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+declare global {
+  var __mdClipperExtract: ((settings: Settings) => ExtractResult) | undefined;
 }

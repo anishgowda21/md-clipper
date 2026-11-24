@@ -1,4 +1,5 @@
-import type { CopyResultMessage } from "./messages";
+import type { ExtractResult } from "./messages";
+import { getUnsupportedPageReason } from "./page-guard";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 
 function must<T extends HTMLElement>(id: string): T {
@@ -10,6 +11,23 @@ function must<T extends HTMLElement>(id: string): T {
 const pageEl = must<HTMLElement>("page");
 const button = must<HTMLButtonElement>("scrape");
 const statusEl = must<HTMLElement>("status");
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
 
 async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -29,33 +47,89 @@ async function initSettings(): Promise<void> {
   }
 }
 
+function readSettingsFromUI(): Settings {
+  return {
+    selectionFirst: must<HTMLInputElement>("selectionFirst").checked,
+    useReadability: must<HTMLInputElement>("useReadability").checked,
+  };
+}
+
+async function extractFromTab(
+  tabId: number,
+  settings: Settings,
+): Promise<ExtractResult> {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: ["content.js"],
+  });
+
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: (currentSettings: Settings): ExtractResult => {
+      const fn = globalThis.__mdClipperExtract;
+      if (typeof fn !== "function") {
+        return { ok: false, error: "Extractor failed to initialize" };
+      }
+      return fn(currentSettings);
+    },
+    args: [settings],
+  });
+
+  if (!injection?.result) {
+    return { ok: false, error: "No result returned from page" };
+  }
+
+  return injection.result;
+}
+
 async function init(): Promise<void> {
-  const tab = await getActiveTab();
+  const [tab] = await Promise.all([getActiveTab(), initSettings()]);
+  const displayUrl = tab?.url ?? tab?.pendingUrl;
+
   pageEl.textContent = tab
-    ? `${tab.title ?? "(no title)"}\n${tab.url ?? "(url unavailable)"}`
+    ? `${tab.title ?? "(no title)"}\n${displayUrl ?? "(url unavailable)"}`
     : "No active tab";
 
+  const unsupportedReason = getUnsupportedPageReason(tab);
+  if (unsupportedReason) {
+    button.disabled = true;
+    statusEl.textContent = unsupportedReason;
+    return;
+  }
+
+  const tabId = tab!.id!;
   button.addEventListener("click", async () => {
-    if (tab?.id === undefined) return;
+    button.disabled = true;
     statusEl.textContent = "Working...";
 
     try {
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        files: ["content.js"],
-      });
+      const result = await extractFromTab(tabId, readSettingsFromUI());
+
+      if (!result.ok) {
+        statusEl.textContent = `Extraction failed: ${result.error}`;
+        return;
+      }
+
+      if (!result.markdown.trim()) {
+        statusEl.textContent = "No content found to copy";
+        return;
+      }
+
+      const copied = await copyText(result.markdown);
+      statusEl.textContent = copied
+        ? `Copied ${result.markdown.length} chars (${result.source})`
+        : "Copy failed";
     } catch (error) {
-      statusEl.textContent = `Can't scrape this page: ${String(error)}`;
+      const message = error instanceof Error ? error.message : String(error);
+      statusEl.textContent = `Can't scrape this page: ${message}`;
+    } finally {
+      button.disabled = false;
     }
   });
 }
 
-chrome.runtime.onMessage.addListener((message: CopyResultMessage) => {
-  if (message.type !== "copy-result") return;
-  statusEl.textContent = message.ok
-    ? `Copied ${message.chars} chars (${message.source})`
-    : "Copy failed";
+void init().catch((error) => {
+  button.disabled = true;
+  const message = error instanceof Error ? error.message : String(error);
+  statusEl.textContent = `Failed to initialize: ${message}`;
 });
-
-void init();
-void initSettings();
