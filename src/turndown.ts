@@ -197,7 +197,13 @@ function renderMarkdownRow(cells: string[], colCount: number): string {
   return `| ${padded.join(" | ")} |`;
 }
 
-export function createTurndown(): TurndownService {
+export interface TurndownOptions {
+  includeImages?: boolean;
+  includeLinks?: boolean;
+}
+
+export function createTurndown(options: TurndownOptions = {}): TurndownService {
+  const { includeImages = true, includeLinks = true } = options;
   const service = new TurndownService({
     headingStyle: "atx",
     codeBlockStyle: "fenced",
@@ -206,6 +212,27 @@ export function createTurndown(): TurndownService {
 
   service.remove(["script", "style", "noscript", "iframe", "template"]);
   service.remove((node) => node.nodeName.toLowerCase() === "svg");
+
+  if (!includeImages) {
+    service.addRule("stripImages", {
+      filter: "img",
+      replacement: () => "",
+    });
+  }
+
+  if (!includeLinks) {
+    service.addRule("stripLinks", {
+      filter(node) {
+        return (
+          node.nodeName.toUpperCase() === "A" &&
+          Boolean((node as Element).getAttribute("href"))
+        );
+      },
+      replacement(content) {
+        return content;
+      },
+    });
+  }
 
   service.addRule("fencedCodeBlockWithLanguage", {
     filter(node, options) {

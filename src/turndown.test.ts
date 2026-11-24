@@ -111,4 +111,27 @@ describe("createTurndown GFM & code block rules", () => {
       "````markdown\n```js\nconsole.log(1)\n```\n````",
     );
   });
+
+  test("respects includeImages and includeLinks output toggles", () => {
+    const html =
+      '<p>See <a href="https://example.com">the guide</a> and <img src="https://example.com/a.png" alt="Chart">.</p>';
+
+    expect(
+      createTurndown({ includeImages: false, includeLinks: true }).turndown(
+        html,
+      ),
+    ).toBe("See [the guide](https://example.com) and .");
+
+    expect(
+      createTurndown({ includeImages: true, includeLinks: false }).turndown(
+        html,
+      ),
+    ).toBe("See the guide and ![Chart](https://example.com/a.png).");
+
+    expect(
+      createTurndown({ includeImages: false, includeLinks: false }).turndown(
+        html,
+      ),
+    ).toBe("See the guide and .");
+  });
 });

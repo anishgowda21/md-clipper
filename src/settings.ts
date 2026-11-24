@@ -2,12 +2,18 @@ export interface Settings {
   selectionFirst: boolean;
   useReadability: boolean;
   stripBoilerplate: boolean;
+  includeFrontmatter: boolean;
+  includeImages: boolean;
+  includeLinks: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   selectionFirst: true,
   useReadability: true,
   stripBoilerplate: true,
+  includeFrontmatter: false,
+  includeImages: true,
+  includeLinks: true,
 };
 
 export async function loadSettings(): Promise<Settings> {

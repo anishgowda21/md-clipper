@@ -8,7 +8,7 @@
         color-scheme: light dark;
       }
       body {
-        width: 340px;
+        width: 380px;
         margin: 0;
         padding: 12px;
         font:
@@ -22,46 +22,140 @@
         background: rgba(128, 128, 128, 0.15);
         white-space: pre-wrap;
         word-break: break-all;
+        max-height: 4.5em;
+        overflow: hidden;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      .modes button {
+        padding: 5px 4px;
+        font-size: 12px;
+        border: 1px solid rgba(128, 128, 128, 0.35);
+        border-radius: 6px;
+        background: transparent;
+      }
+      .modes button[aria-pressed="true"] {
+        background: rgba(37, 99, 235, 0.2);
+        border-color: #2563eb;
+        font-weight: 600;
+      }
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 6px;
       }
       button {
-        width: 100%;
-        padding: 8px;
-        font-size: 14px;
+        padding: 8px 10px;
+        font-size: 13px;
         cursor: pointer;
+        border-radius: 6px;
+        border: 1px solid rgba(128, 128, 128, 0.35);
       }
       button:disabled {
-        opacity: 0.6;
+        opacity: 0.55;
         cursor: not-allowed;
-      }
-      .settings {
-        display: grid;
-        gap: 6px;
-        margin-top: 12px;
       }
       #status {
         margin-top: 8px;
         min-height: 1.2em;
+        font-size: 12px;
+        opacity: 0.9;
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        user-select: none;
+      }
+      #preview {
+        width: 100%;
+        box-sizing: border-box;
+        height: 180px;
+        margin-top: 6px;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid rgba(128, 128, 128, 0.35);
+        background: rgba(128, 128, 128, 0.1);
+        font:
+          12px/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        resize: vertical;
+      }
+      .settings {
+        display: grid;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .settings label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
       }
     </style>
   </head>
   <body>
     <pre><code id="page">Loading…</code></pre>
-    <button id="scrape" type="button">Scrape page</button>
+    <div class="modes" role="group" aria-label="Clip mode">
+      <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-mode="article" aria-pressed="false">
+        Article
+      </button>
+      <button type="button" data-mode="selection" aria-pressed="false">
+        Selection
+      </button>
+      <button type="button" data-mode="page" aria-pressed="false">
+        Full page
+      </button>
+    </div>
+    <div class="actions">
+      <button id="scrape" type="button">Copy Markdown</button>
+      <button id="download" type="button" title="Download as .md file">
+        Download .md
+      </button>
+      <button id="pick" type="button" title="Pick a specific element on page">
+        Pick
+      </button>
+    </div>
+    <div id="status"></div>
+    <details id="previewPanel">
+      <summary>Preview</summary>
+      <textarea
+        id="preview"
+        readonly
+        placeholder="Open to preview clipped Markdown…"
+      ></textarea>
+    </details>
     <div class="settings">
       <label
-        ><input type="checkbox" id="selectionFirst" /> Selection takes
-        priority</label
+        ><input type="checkbox" id="selectionFirst" /> Selection takes priority
+        (Auto)</label
       >
       <label
         ><input type="checkbox" id="useReadability" /> Use Readability (main
-        article only)</label
+        article)</label
       >
       <label
         ><input type="checkbox" id="stripBoilerplate" /> Strip nav, header &amp;
         footer (full page)</label
       >
+      <label
+        ><input type="checkbox" id="includeFrontmatter" /> Include YAML
+        frontmatter</label
+      >
+      <label
+        ><input type="checkbox" id="includeImages" /> Include images</label
+      >
+      <label><input type="checkbox" id="includeLinks" /> Include links</label>
     </div>
-    <div id="status"></div>
     <script src="popup.js"></script>
   </body>
 </html>
