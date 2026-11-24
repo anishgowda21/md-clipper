@@ -1,4 +1,5 @@
 import type { CopyResultMessage } from "./messages";
+import { loadSettings, saveSettings, type Settings } from "./settings";
 
 function must<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -13,6 +14,19 @@ const statusEl = must<HTMLElement>("status");
 async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab;
+}
+
+async function initSettings(): Promise<void> {
+  const settings = await loadSettings();
+  const keys: (keyof Settings)[] = ["selectionFirst", "useReadability"];
+
+  for (const key of keys) {
+    const box = must<HTMLInputElement>(key);
+    box.checked = settings[key];
+    box.addEventListener("change", () => {
+      void saveSettings({ [key]: box.checked });
+    });
+  }
 }
 
 async function init(): Promise<void> {
@@ -44,3 +58,4 @@ chrome.runtime.onMessage.addListener((message: CopyResultMessage) => {
 });
 
 void init();
+void initSettings();

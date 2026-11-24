@@ -1,6 +1,7 @@
 import TurndownService from "turndown";
-import type { ContentSource, CopyResultMessage } from "./messages";
 import { Readability } from "@mozilla/readability";
+import type { ContentSource, CopyResultMessage } from "./messages";
+import { loadSettings, type Settings } from "./settings";
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -41,13 +42,22 @@ function cloneForReadability(): Document {
   return clone;
 }
 
-function convert(turndown: TurndownService): {
+function convert(
+  turndown: TurndownService,
+  settings: Settings,
+): {
   markdown: string;
   source: ContentSource;
 } {
-  // 1. Selection wins
+  // 1. Selection wins (if enabled)
   const selection = window.getSelection();
-  if (selection && !selection.isCollapsed && selection.rangeCount > 0) {
+
+  if (
+    settings.selectionFirst &&
+    selection &&
+    !selection.isCollapsed &&
+    selection.rangeCount > 0
+  ) {
     const holder = document.createElement("div");
     for (let i = 0; i < selection.rangeCount; i++) {
       holder.append(selection.getRangeAt(i).cloneContents());
@@ -55,15 +65,16 @@ function convert(turndown: TurndownService): {
     return { markdown: turndown.turndown(holder), source: "selection" };
   }
 
-  // 2. Main article, if Readability can find one.
-  // Readability mutates the document it gets, so give it a clone.
-  const article = new Readability(cloneForReadability()).parse();
-  if (article?.content) {
-    const heading = article.title ? `# ${article.title}\n\n` : "";
-    return {
-      markdown: heading + turndown.turndown(article.content),
-      source: "article",
-    };
+  /// 2. Main article (if enabled and Readability finds one)
+  if (settings.useReadability) {
+    const article = new Readability(cloneForReadability()).parse();
+    if (article?.content) {
+      const heading = article.title ? `# ${article.title}\n\n` : "";
+      return {
+        markdown: heading + turndown.turndown(article.content),
+        source: "article",
+      };
+    }
   }
 
   // 3. Whole page
@@ -71,7 +82,8 @@ function convert(turndown: TurndownService): {
 }
 
 async function main(): Promise<void> {
-  const { markdown, source } = convert(createTurndown());
+  const settings = await loadSettings();
+  const { markdown, source } = convert(createTurndown(), settings);
   const ok = await copyText(markdown);
 
   const message: CopyResultMessage = {

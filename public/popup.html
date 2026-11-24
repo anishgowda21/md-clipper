@@ -29,6 +29,11 @@
         font-size: 14px;
         cursor: pointer;
       }
+      .settings {
+        display: grid;
+        gap: 6px;
+        margin-top: 12px;
+      }
       #status {
         margin-top: 8px;
         min-height: 1.2em;
@@ -38,6 +43,16 @@
   <body>
     <pre><code id="page">Loading…</code></pre>
     <button id="scrape" type="button">Scrape page</button>
+    <div class="settings">
+      <label
+        ><input type="checkbox" id="selectionFirst" /> Selection takes
+        priority</label
+      >
+      <label
+        ><input type="checkbox" id="useReadability" /> Use Readability (main
+        article only)</label
+      >
+    </div>
     <div id="status"></div>
     <script src="popup.js"></script>
   </body>
