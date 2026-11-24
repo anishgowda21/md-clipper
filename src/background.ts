@@ -1,17 +1,20 @@
+import type { PageInfoMessage } from "./messages";
+
+chrome.runtime.onMessage.addListener((message: PageInfoMessage) => {
+  if (message.type === "page-info") {
+    console.log("Page info:", message);
+  }
+});
+
 chrome.action.onClicked.addListener(async (tab) => {
   if (tab.id === undefined) return;
 
   try {
-    const [injection] = await chrome.scripting.executeScript({
+    await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      func: () => ({
-        title: document.title,
-        htmlLength: document.documentElement.outerHTML.length,
-      }),
+      files: ["content.js"],
     });
-
-    console.log("Page info:", injection?.result);
-  } catch (error) {
-    console.error("Injection failed:", error);
+  } catch (err) {
+    console.error("Injection failed:", err);
   }
 });

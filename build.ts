@@ -3,9 +3,10 @@ import { cpSync, rmSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
 
 const result = await Bun.build({
-  entrypoints: ["src/background.ts"],
+  entrypoints: ["src/background.ts", "src/content.ts"],
   outdir: "dist",
   target: "browser",
+  format: "iife",
 });
 
 if (!result.success) {
