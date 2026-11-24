@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((message: CopyResultMessage, sender) => {
   if (message.type !== "copy-result") return;
 
   console.log(
-    `Copy ${message.ok ? "succeeded" : "failed"}: ${message.chars} chars`,
+    `Copy ${message.ok ? "succeeded" : "failed"}: ${message.chars} chars (${message.source})`,
   );
 
   if (sender.tab?.id !== undefined) void flashBadge(sender.tab.id, message.ok);
