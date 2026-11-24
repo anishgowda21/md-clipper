@@ -1,6 +1,5 @@
-export interface MarkdownMessage {
-  type: "markdown";
-  title: string;
-  url: string;
-  markdown: string;
+export interface CopyResultMessage {
+  type: "copy-result";
+  ok: boolean;
+  chars: number;
 }

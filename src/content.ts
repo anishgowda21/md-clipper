@@ -1,20 +1,41 @@
 import TurndownService from "turndown";
-import type { MarkdownMessage } from "./messages";
+import type { CopyResultMessage } from "./messages";
 
-const turndown = new TurndownService({
-  headingStyle: "atx",
-  codeBlockStyle: "fenced",
-  bulletListMarker: "-",
-});
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
 
-turndown.remove(["script", "style", "noscript", "iframe"]);
-turndown.remove((node) => node.nodeName.toLowerCase() === "svg");
+async function main(): Promise<void> {
+  const turndown = new TurndownService({
+    headingStyle: "atx",
+    codeBlockStyle: "fenced",
+    bulletListMarker: "-",
+  });
+  turndown.remove(["script", "style", "noscript", "iframe"]);
+  turndown.remove((node) => node.nodeName.toLowerCase() === "svg");
 
-const message: MarkdownMessage = {
-  type: "markdown",
-  title: document.title,
-  url: location.href,
-  markdown: turndown.turndown(document.body),
-};
+  const markdown = turndown.turndown(document.body);
+  const ok = await copyText(markdown);
 
-void chrome.runtime.sendMessage(message);
+  const message: CopyResultMessage = {
+    type: "copy-result",
+    ok,
+    chars: markdown.length,
+  };
+  void chrome.runtime.sendMessage(message);
+}
+
+void main();
