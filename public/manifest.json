@@ -3,7 +3,7 @@
   "name": "MD Clipper",
   "version": "0.1.0",
   "description": "Copy the current page as Markdown, locally.",
-  "permissions": ["activeTab"],
+  "permissions": ["activeTab", "scripting"],
   "action": {
     "default_title": "Copy page as Markdown"
   },
