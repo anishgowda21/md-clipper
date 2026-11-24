@@ -34,6 +34,9 @@ async function copyTextInPage(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
+    const appendTarget = document.body ?? document.documentElement;
+    if (!appendTarget) return false;
+
     const selection = window.getSelection();
     const savedRanges: Range[] = [];
     if (selection) {
@@ -41,37 +44,45 @@ async function copyTextInPage(text: string): Promise<boolean> {
         savedRanges.push(selection.getRangeAt(i).cloneRange());
       }
     }
+    const previousFocus = document.activeElement as HTMLElement | null;
 
     const area = document.createElement("textarea");
     area.value = text;
     area.style.position = "fixed";
     area.style.opacity = "0";
-    document.body.append(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
+    appendTarget.append(area);
 
-    if (selection) {
-      selection.removeAllRanges();
-      for (const range of savedRanges) {
-        selection.addRange(range);
+    let ok: boolean;
+    try {
+      area.select();
+      ok = document.execCommand("copy");
+    } finally {
+      area.remove();
+
+      if (selection) {
+        selection.removeAllRanges();
+        for (const range of savedRanges) {
+          selection.addRange(range);
+        }
       }
+
+      if (previousFocus?.isConnected) previousFocus.focus();
     }
+
     return ok;
   }
 }
 
-async function clipAndToast(
-  settings: Settings,
-  mode: ClipMode = "auto",
+async function copyResultAndToast(
+  result: ExtractResult,
+  emptyMessage: string,
 ): Promise<void> {
-  const result = extract(settings, mode);
   if (!result.ok) {
     showPageToast(`Clip failed: ${result.error}`, true);
     return;
   }
   if (!result.markdown.trim()) {
-    showPageToast("No content found to copy", true);
+    showPageToast(emptyMessage, true);
     return;
   }
   const copied = await copyTextInPage(result.markdown);
@@ -84,6 +95,13 @@ async function clipAndToast(
     result.source,
   );
   showPageToast(`Copied ${summary}`);
+}
+
+async function clipAndToast(
+  settings: Settings,
+  mode: ClipMode = "auto",
+): Promise<void> {
+  await copyResultAndToast(extract(settings, mode), "No content found to copy");
 }
 
 function findLinkText(url: string): string | undefined {
@@ -113,25 +131,7 @@ async function copyLinkAndToast(
 function startPickerFlow(settings: Settings): void {
   startElementPicker(async (element) => {
     const result = convertElement(element, createBrowserContext(), settings);
-    if (!result.ok) {
-      showPageToast(`Clip failed: ${result.error}`, true);
-      return;
-    }
-    if (!result.markdown.trim()) {
-      showPageToast("Selected element has no copyable content", true);
-      return;
-    }
-
-    const copied = await copyTextInPage(result.markdown);
-    if (!copied) {
-      showPageToast("Copy failed", true);
-      return;
-    }
-    const summary = formatStatsSummary(
-      getMarkdownStats(result.markdown),
-      result.source,
-    );
-    showPageToast(`Copied ${summary}`);
+    await copyResultAndToast(result, "Selected element has no copyable content");
   });
 }
 
