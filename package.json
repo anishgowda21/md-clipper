@@ -12,6 +12,7 @@
     "build": "bun run build.ts",
     "build:chrome": "bun run build.ts chrome",
     "build:firefox": "bun run build.ts firefox",
+    "build:safari": "bun run build:chrome && bash safari/build.sh",
     "typecheck": "bun check"
   },
   "devDependencies": {

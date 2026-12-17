@@ -39,6 +39,15 @@ Then open `chrome://extensions`, enable **Developer mode**, choose **Load
 unpacked**, and select `dist/chrome/`. After changing the source, rebuild and
 reload the extension from the extensions page.
 
+## Safari (macOS only)
+
+Requires macOS, Xcode command line tools, and an Apple Development signing
+certificate. Run `bun run build:safari`; the app is written to `dist/safari/`.
+Open the app once, then enable the extension in Safari's settings.
+
+`APP_NAME`, `BUNDLE_ID`, and `SIGN_ID` can be overridden with environment
+variables.
+
 ## Development checks
 
 ```sh
