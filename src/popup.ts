@@ -7,6 +7,27 @@ import {
   getMarkdownStats,
 } from "./stats";
 
+// Safari focuses the first <summary> when the popup opens. Drop that focus,
+// but leave focus alone once the user has pressed a key or clicked.
+let userInteracted = false;
+for (const type of ["keydown", "pointerdown"]) {
+  addEventListener(type, () => (userInteracted = true), { capture: true });
+}
+
+function dropAutoFocus(): void {
+  const el = document.activeElement;
+  if (
+    !userInteracted &&
+    el instanceof HTMLElement &&
+    el.tagName === "SUMMARY"
+  ) {
+    el.blur();
+  }
+}
+
+addEventListener("focusin", dropAutoFocus);
+dropAutoFocus(); // in case focus landed before this script ran
+
 function must<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Missing #${id}`);
