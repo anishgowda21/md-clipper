@@ -31,9 +31,12 @@ bun install
 bun run build
 ```
 
+`bun run build` builds both browsers into `dist/chrome/` and `dist/firefox/`.
+Use `bun run build:chrome` or `bun run build:firefox` to build just one.
+
 Then open `chrome://extensions`, enable **Developer mode**, choose **Load
-unpacked**, and select the generated `dist/` directory. After changing the
-source, rebuild and reload the extension from the extensions page.
+unpacked**, and select `dist/chrome/`. After changing the source, rebuild and
+reload the extension from the extensions page.
 
 ## Development checks
 
