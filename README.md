@@ -16,11 +16,10 @@ uploaded and the extension does not send analytics.
 - Optionally include YAML frontmatter, images, or links.
 - Preview the result, see character/word/token estimates, or download it as a
   `.md` file.
-- Use the context menu to copy a page, selection, or link as Markdown.
 
 Settings are stored locally in Chrome. The Auto mode selection and Readability
-options control only Auto mode; the mode buttons and context menu provide
-explicit extraction actions.
+options control only Auto mode; the mode buttons provide explicit extraction
+actions.
 
 ## Install for development
 
@@ -49,7 +48,6 @@ bun run build
   clipping is requested.
 - `clipboardWrite` allows copying the generated Markdown.
 - `storage` saves extension preferences locally.
-- `contextMenus` adds the right-click clipping actions.
 
 ## License
 

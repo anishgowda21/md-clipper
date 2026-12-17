@@ -20,12 +20,6 @@ declare global {
   var __mdClipperExtract:
     | ((settings: Settings, mode?: ClipMode) => ExtractResult)
     | undefined;
-  var __mdClipperClipAndToast:
-    | ((settings: Settings, mode?: ClipMode) => Promise<void>)
-    | undefined;
-  var __mdClipperCopyLinkAndToast:
-    | ((url: string, fallbackText?: string) => Promise<void>)
-    | undefined;
   var __mdClipperStartPicker: ((settings: Settings) => void) | undefined;
   var __mdClipperPickerCleanup: (() => void) | null | undefined;
 }

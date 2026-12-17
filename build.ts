@@ -3,7 +3,7 @@ import { cpSync, rmSync } from "node:fs";
 rmSync("dist", { recursive: true, force: true });
 
 const result = await Bun.build({
-  entrypoints: ["src/popup.ts", "src/content.ts", "src/background.ts"],
+  entrypoints: ["src/popup.ts", "src/content.ts"],
   outdir: "dist",
   target: "browser",
   format: "iife",
