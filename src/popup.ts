@@ -172,6 +172,9 @@ async function launchPickerInTab(
 }
 
 async function init(): Promise<void> {
+  must<HTMLElement>("version").textContent =
+    `v${chrome.runtime.getManifest().version}`;
+
   let refreshPreview = (): void => {};
 
   const [tab] = await Promise.all([
