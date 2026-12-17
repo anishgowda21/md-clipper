@@ -32,6 +32,8 @@ bun run build
 
 `bun run build` builds both browsers into `dist/chrome/` and `dist/firefox/`.
 Use `bun run build:chrome` or `bun run build:firefox` to build just one.
+Each build also produces a zip in `dist/`. Manifests live in `manifests/`
+(`base.json` plus one file per browser).
 
 Then open `chrome://extensions`, enable **Developer mode**, choose **Load
 unpacked**, and select `dist/chrome/`. After changing the source, rebuild and
