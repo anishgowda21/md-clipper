@@ -18,7 +18,7 @@ async function build(target: Target): Promise<void> {
   rmSync(outdir, { recursive: true, force: true });
 
   const result = await Bun.build({
-    entrypoints: ["src/popup.ts", "src/content.ts", "src/background.ts"],
+    entrypoints: ["src/popup.ts", "src/content.ts"],
     outdir,
     target: "browser",
     format: "iife",

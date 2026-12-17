@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
   buildMarkdownFilename,
-  formatMarkdownLink,
   formatStatsSummary,
   getMarkdownStats,
 } from "./stats";
@@ -39,16 +38,5 @@ describe("buildMarkdownFilename", () => {
       buildMarkdownFilename("", "https://example.com/docs/getting-started/"),
     ).toBe("getting-started.md");
     expect(buildMarkdownFilename(undefined, undefined)).toBe("clipped-page.md");
-  });
-});
-
-describe("formatMarkdownLink", () => {
-  test("escapes brackets in label and falls back to URL when label missing", () => {
-    expect(formatMarkdownLink("Read [docs]", "https://example.com/docs")).toBe(
-      "[Read \\[docs\\]](https://example.com/docs)",
-    );
-    expect(formatMarkdownLink("   ", "https://example.com/a b")).toBe(
-      "[https://example.com/a b](<https://example.com/a b>)",
-    );
   });
 });

@@ -14,12 +14,8 @@
     "activeTab",
     "scripting",
     "clipboardWrite",
-    "storage",
-    "contextMenus"
+    "storage"
   ],
-  "background": {
-    "service_worker": "background.js"
-  },
   "action": {
     "default_title": "Copy page as Markdown",
     "default_popup": "popup.html",

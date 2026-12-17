@@ -54,14 +54,3 @@ export function buildMarkdownFilename(
 
   return `${slug || "clipped-page"}.md`;
 }
-
-export function formatMarkdownLink(
-  text: string | undefined,
-  url: string,
-): string {
-  const cleanUrl = url.trim();
-  const cleanText = text?.replace(/\s+/g, " ").trim();
-  const label = (cleanText || cleanUrl).replace(/([[\]])/g, "\\$1");
-  const safeUrl = cleanUrl.includes(" ") ? `<${cleanUrl}>` : cleanUrl;
-  return `[${label}](${safeUrl})`;
-}

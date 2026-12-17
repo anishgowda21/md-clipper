@@ -7,7 +7,6 @@ import type { ClipMode, ExtractResult } from "./messages";
 import { startElementPicker } from "./picker";
 import type { Settings } from "./settings";
 import {
-  formatMarkdownLink,
   formatStatsSummary,
   getMarkdownStats,
 } from "./stats";
@@ -97,37 +96,6 @@ async function copyResultAndToast(
   showPageToast(`Copied ${summary}`);
 }
 
-async function clipAndToast(
-  settings: Settings,
-  mode: ClipMode = "auto",
-): Promise<void> {
-  await copyResultAndToast(extract(settings, mode), "No content found to copy");
-}
-
-function findLinkText(url: string): string | undefined {
-  for (const anchor of Array.from(document.querySelectorAll("a[href]"))) {
-    const anchorEl = anchor as HTMLAnchorElement;
-    if (anchorEl.href === url) {
-      const text = anchorEl.textContent?.replace(/\s+/g, " ").trim();
-      if (text) return text;
-    }
-  }
-  return undefined;
-}
-
-async function copyLinkAndToast(
-  url: string,
-  fallbackText?: string,
-): Promise<void> {
-  const label = fallbackText?.trim() || findLinkText(url);
-  const markdown = formatMarkdownLink(label, url);
-  const copied = await copyTextInPage(markdown);
-  showPageToast(
-    copied ? "Copied link as Markdown" : "Copy failed",
-    !copied,
-  );
-}
-
 function startPickerFlow(settings: Settings): void {
   startElementPicker(async (element) => {
     const result = convertElement(element, createBrowserContext(), settings);
@@ -136,6 +104,4 @@ function startPickerFlow(settings: Settings): void {
 }
 
 globalThis.__mdClipperExtract = extract;
-globalThis.__mdClipperClipAndToast = clipAndToast;
-globalThis.__mdClipperCopyLinkAndToast = copyLinkAndToast;
 globalThis.__mdClipperStartPicker = startPickerFlow;
