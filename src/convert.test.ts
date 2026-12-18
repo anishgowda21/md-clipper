@@ -65,6 +65,11 @@ function createFixtureContext(options: {
     url,
     baseUrl: url,
     clippedAt: "2026-11-24T12:00:00.000Z",
+    parseHtml: (html) => {
+      const parsed = impl.createHTMLDocument("");
+      parsed.body.innerHTML = html;
+      return parsed;
+    },
     cloneDocument: (source) => {
       const copy = impl.createHTMLDocument("");
       copy.head.innerHTML = source.head.innerHTML;

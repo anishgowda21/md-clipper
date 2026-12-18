@@ -32,13 +32,13 @@ function getBaseUrl(ctx: ConversionContext): string {
   return ctx.url;
 }
 
-function defaultParseHtml(html: string, doc: Document): Document {
+function defaultParseHtml(html: string): Document {
   if (typeof DOMParser !== "undefined") {
     return new DOMParser().parseFromString(html, "text/html");
   }
-  const parsed = doc.implementation.createHTMLDocument("");
-  parsed.body.innerHTML = html;
-  return parsed;
+  throw new Error(
+    "DOMParser is not available; pass parseHtml in the conversion context",
+  );
 }
 
 function getMetaContent(
@@ -183,7 +183,7 @@ function extractArticle(
 
   const parsed = ctx.parseHtml
     ? ctx.parseHtml(article.content)
-    : defaultParseHtml(article.content, ctx.document);
+    : defaultParseHtml(article.content);
 
   resolveUrlsAndImages(parsed.body, baseUrl);
   const firstH1Text =
